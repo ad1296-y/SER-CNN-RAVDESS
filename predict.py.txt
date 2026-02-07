@@ -1,0 +1,24 @@
+import sys
+import librosa
+import numpy as np
+import tensorflow as tf
+
+labels = ['angry','calm','disgust','fearful','happy','neutral','sad','surprised']
+
+def extract_mel(file):
+    y, sr = librosa.load(file, duration=3, offset=0.5)
+    mel = librosa.feature.melspectrogram(y=y, sr=sr, n_mels=128)
+    log_mel = librosa.power_to_db(mel)
+    if log_mel.shape[1] < 128:
+        log_mel = np.pad(log_mel, ((0,0),(0,128-log_mel.shape[1])))
+    else:
+        log_mel = log_mel[:, :128]
+    return log_mel[np.newaxis, ..., np.newaxis]
+
+model = tf.keras.models.load_model("best_model.keras")
+x = extract_mel(sys.argv[1])
+pred = model.predict(x)[0]
+i = np.argmax(pred)
+
+print(f"Emotion: {labels[i]}")
+print(f"Confidence: {pred[i]*100:.2f}%")
